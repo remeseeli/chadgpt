@@ -31,7 +31,7 @@ from telegram.ext import (
 	filters,
 )
 
-from crawler import get_radio_rock_now_playing
+from crawler import get_radio_rock_now_playing, get_music_from_spotify
 
 # Initialize module-level logger for tracking bot operations and debugging
 logger = logging.getLogger(__name__)
@@ -147,35 +147,24 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
 	)
 
 
+#Get currently playing song from Radio Rock and Spotify link
 async def radiorock_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-	"""Handle the /radiorock command to fetch currently playing song.
-	
-	This async handler responds to the /radiorock command by calling the
-	crawler function to fetch the currently playing song on Radio Rock
-	from the Nytsoi.fi website.
-	
-	Args:
-	    update (Update): Incoming update from Telegram containing message data
-	    context (ContextTypes.DEFAULT_TYPE): Bot context for callback functions
-	    
-	Returns:
-	    None: This is an async handler that sends a reply but doesn't return a value
-	    
-	Example:
-	    User sends: /radiorock
-	    Bot replies: "🎵 Now playing on Radio Rock: Artist – Song"
-	"""
-	user_first_name = update.effective_user.first_name if update.effective_user else "Unknown"
-	user_id = update.effective_user.id if update.effective_user else "Unknown"
-	
-	# Log the incoming command
-	logger.info(f"Command /radiorock received from user {user_first_name} (ID: {user_id})")
-	
-	# Fetch the currently playing song from Radio Rock
-	now_playing = get_radio_rock_now_playing()
-	
-	# Send the result back to the user
-	await update.message.reply_text(f"🎵 Now playing on Radio Rock:\n{now_playing}")
+    """Handle the /radiorock command to fetch currently playing song."""
+    user_first_name = update.effective_user.first_name if update.effective_user else "Unknown"
+    user_id = update.effective_user.id if update.effective_user else "Unknown"
+    
+    logger.info(f"Command /radiorock received from user {user_first_name} (ID: {user_id})")
+    
+    # Get song info with Spotify link
+    result = get_music_from_spotify()
+    
+    # Build message
+    message = f"🎵 Now playing on Radio Rock:\n{result['song']}"
+    
+    if result['spotify_url']:
+        message += f"\n\n🎧 Listen on Spotify: {result['spotify_url']}"
+    
+    await update.message.reply_text(message)
 
 
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:

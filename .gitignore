@@ -4,3 +4,4 @@
 __pycache__/
 *.pyc
 workout_data/
+.cache
