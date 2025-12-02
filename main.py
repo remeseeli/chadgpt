@@ -32,7 +32,7 @@ from telegram.ext import (
 	filters,
 )
 
-from crawler import get_radio_rock_now_playing, get_music_from_spotify
+from crawler import get_music_from_spotify
 
 # Initialize module-level logger for tracking bot operations and debugging
 logger = logging.getLogger(__name__)
