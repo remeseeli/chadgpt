@@ -116,9 +116,8 @@ async def motivate(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 	logger.info(f"Command /motivate received from user {user_first_name} (ID: {user_id})")
 	
 	# Send personalized motivational message back to the user
-	await update.message.reply_text(
-		random_quote =  f"Hey{user_first_name}! "+get_random_quote()
-	)
+	random_quote = f"Hey {user_first_name}! " + get_random_quote()
+	await update.message.reply_text(random_quote)
 
 
 async def log_workout(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
