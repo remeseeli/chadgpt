@@ -100,6 +100,10 @@ async def motivate(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 	"""
 	# Extract user's first name from the update, fallback to "there" if unavailable
 	user_first_name = update.effective_user.first_name if update.effective_user else "there"
+	user_id = update.effective_user.id if update.effective_user else "Unknown"
+	
+	# Log the incoming command
+	logger.info(f"Command /motivate received from user {user_first_name} (ID: {user_id})")
 	
 	# Send personalized motivational message back to the user
 	await update.message.reply_text(
@@ -126,6 +130,12 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
 	    User sends: /help
 	    Bot replies with a list of available commands and their descriptions
 	"""
+	user_first_name = update.effective_user.first_name if update.effective_user else "Unknown"
+	user_id = update.effective_user.id if update.effective_user else "Unknown"
+	
+	# Log the incoming command
+	logger.info(f"Command /help received from user {user_first_name} (ID: {user_id})")
+	
 	# Send formatted help text listing all available commands
 	await update.message.reply_text(
 		"Available commands:\n"
@@ -162,6 +172,11 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 
 	# Extract message text, default to empty string if None
 	incoming_text = update.message.text or ""
+	user_first_name = update.effective_user.first_name if update.effective_user else "Unknown"
+	user_id = update.effective_user.id if update.effective_user else "Unknown"
+	
+	# Log the incoming message
+	logger.info(f"Message received from user {user_first_name} (ID: {user_id}): {incoming_text}")
 	
 	# Echo back the message with placeholder for future AI integration
 	await update.message.reply_text(f"You said: {incoming_text}\n(Replace with ChadGPT yapping)")
