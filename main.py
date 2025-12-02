@@ -32,7 +32,8 @@ from telegram.ext import (
 	filters,
 )
 
-from crawler import get_radio_rock_now_playing, get_music_from_spotify
+from crawler import get_music_from_spotify
+from storagemanager import StorageManager
 
 # Initialize module-level logger for tracking bot operations and debugging
 logger = logging.getLogger(__name__)
@@ -109,10 +110,133 @@ async def motivate(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 	logger.info(f"Command /motivate received from user {user_first_name} (ID: {user_id})")
 	
 	# Send personalized motivational message back to the user
+	random_quote = f"Hey {user_first_name}! " + get_random_quote()
+	await update.message.reply_text(random_quote)
+
+async def log_workout(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+	"""Handle the /logworkout command to record workout sessions.
+	
+	This async handler allows users to log their workout by providing details
+	after the command. The workout data is stored in a per-user JSON file.
+	
+	Args:
+	    update (Update): Incoming update from Telegram containing message data
+	    context (ContextTypes.DEFAULT_TYPE): Bot context containing storage manager
+	    
+	Returns:
+	    None: This is an async handler that sends a reply but doesn't return a value
+	    
+	Example:
+	    User sends: /logworkout Bench press 80kg x 5, squats 100kg x 8
+	    Bot logs the workout and confirms
+	"""
+	# Validate that the update contains a message
+	if not update.message:
+		return
+	
+	user_id = update.effective_user.id if update.effective_user else None
+	user_first_name = update.effective_user.first_name if update.effective_user else "Unknown"
+	
+	if not user_id:
+		await update.message.reply_text("Unable to identify user. Please try again.")
+		return
+	
+	# Extract workout details from the message (everything after /logworkout)
+	workout_text = " ".join(context.args) if context.args else ""
+	
+	if not workout_text:
+		await update.message.reply_text(
+			"Please provide workout details after the command.\n"
+			"Example: /logworkout Bench press 80kg x 5, squats 100kg x 8"
+		)
+		return
+	
+	# Log the command
+	logger.info(f"Command /logworkout received from user {user_first_name} (ID: {user_id}): {workout_text}")
+	
+	# Get storage manager from context
+	storage_manager: StorageManager = context.bot_data.get("storage_manager")
+	
+	if not storage_manager:
+		await update.message.reply_text("Storage system unavailable. Please try again later.")
+		logger.error("StorageManager not found in bot_data")
+		return
+	
+	# Log the workout with a simple summary structure
+	workout_summary = {
+		"type": "General",
+		"user_input": workout_text
+	}
+	
+	storage_manager.log_workout(user_id, workout_summary, workout_text)
+	
+	# Confirm to the user
 	await update.message.reply_text(
-		random_quote =  f"Hey{user_first_name}! "+get_random_quote()
+		f"Workout logged successfully! Keep crushing it, {user_first_name}!"
 	)
 
+
+async def view_workouts(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+	"""Handle the /viewworkouts command to display workout history.
+	
+	This async handler retrieves and displays the user's recent workout history
+	from their JSON file.
+	
+	Args:
+	    update (Update): Incoming update from Telegram containing message data
+	    context (ContextTypes.DEFAULT_TYPE): Bot context containing storage manager
+	    
+	Returns:
+	    None: This is an async handler that sends a reply but doesn't return a value
+	    
+	Example:
+	    User sends: /viewworkouts
+	    Bot displays the last 5 workouts with dates
+	"""
+	# Validate that the update contains a message
+	if not update.message:
+		return
+	
+	user_id = update.effective_user.id if update.effective_user else None
+	user_first_name = update.effective_user.first_name if update.effective_user else "Unknown"
+	
+	if not user_id:
+		await update.message.reply_text("Unable to identify user. Please try again.")
+		return
+	
+	# Log the command
+	logger.info(f"Command /viewworkouts received from user {user_first_name} (ID: {user_id})")
+	
+	# Get storage manager from context
+	storage_manager: StorageManager = context.bot_data.get("storage_manager")
+	
+	if not storage_manager:
+		await update.message.reply_text("Storage system unavailable. Please try again later.")
+		logger.error("StorageManager not found in bot_data")
+		return
+	
+	# Load user data
+	user_data = storage_manager.load_user(user_id)
+	workouts = user_data.get("workouts", [])
+	
+	if not workouts:
+		await update.message.reply_text(
+			"You haven't logged any workouts yet. Use /logworkout to start tracking!"
+		)
+		return
+	
+	# Format the workout history (show last 5)
+	response = f"Your Recent Workouts:\n\n"
+	for i, workout in enumerate(workouts[:5], 1):
+		date_str = workout['date'].split('T')[0]  # Extract date part
+		time_str = workout['date'].split('T')[1].split('.')[0]  # Extract time part
+		raw_input = workout.get('raw_input', 'No details')
+		response += f"{i}. {date_str} at {time_str}\n   {raw_input}\n\n"
+	
+	if len(workouts) > 5:
+		response += f"...and {len(workouts) - 5} more workouts in your history."
+	
+	await update.message.reply_text(response)
 
 async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 	"""Handle the /help command to display available bot commands.
@@ -143,6 +267,8 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
 		"Available commands:\n"
 		"/motivate - Get a motivational message\n"
 		"/radiorock - Get currently playing song on Radio Rock\n"
+		"/logworkout - Log your workout session\n"
+		"/viewworkouts - View your workout history\n"
 		"/help - Show this help text"
 	)
 
@@ -231,9 +357,15 @@ def build_application(config: BotConfig) -> Application:
 	# Build the application using the builder pattern with the bot token
 	application = Application.builder().token(config.token).build()
 	
+	# Initialize storage manager and add to bot_data for access in handlers
+	storage_manager = StorageManager(data_dir="workout_data")
+	application.bot_data["storage_manager"] = storage_manager
+	
 	# Register command handlers for specific bot commands
 	application.add_handler(CommandHandler("motivate", motivate))
 	application.add_handler(CommandHandler("radiorock", radiorock_command))
+	application.add_handler(CommandHandler("logworkout", log_workout))
+	application.add_handler(CommandHandler("viewworkouts", view_workouts))
 	application.add_handler(CommandHandler("help", help_command))
 	
 	# Register message handler for all text messages that aren't commands
