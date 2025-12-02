@@ -20,6 +20,7 @@ from bridge import get_reply
 import logging
 import os
 from dataclasses import dataclass
+from motivation_quotes import get_random_quote
 
 from dotenv import load_dotenv
 from telegram import Update
@@ -116,8 +117,7 @@ async def motivate(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 	
 	# Send personalized motivational message back to the user
 	await update.message.reply_text(
-		f"Hey {user_first_name}! You got this."
-		" The weights are not going to lift themselves!"
+		random_quote =  f"Hey{user_first_name}! "+get_random_quote()
 	)
 
 
