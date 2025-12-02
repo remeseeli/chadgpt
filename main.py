@@ -31,6 +31,7 @@ from telegram.ext import (
 	filters,
 )
 
+from crawler import get_radio_rock_now_playing
 from storagemanager import StorageManager
 
 # Initialize module-level logger for tracking bot operations and debugging
@@ -383,6 +384,7 @@ def build_application(config: BotConfig) -> Application:
 	
 	# Register command handlers for specific bot commands
 	application.add_handler(CommandHandler("motivate", motivate))
+	application.add_handler(CommandHandler("radiorock", radiorock_command))
 	application.add_handler(CommandHandler("logworkout", log_workout))
 	application.add_handler(CommandHandler("viewworkouts", view_workouts))
 	application.add_handler(CommandHandler("help", help_command))

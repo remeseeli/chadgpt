@@ -18,7 +18,8 @@ def get_radio_rock_now_playing():
     except requests.RequestException as e:
         return f"Error fetching page: {e}"
 
-    soup = BeautifulSoup(resp.text, "html.parser")
+    # Parse with explicit UTF-8 encoding
+    soup = BeautifulSoup(resp.content, "html.parser", from_encoding='utf-8')
     text = soup.get_text()
 
     # Regex to find the "Nyt soi: Artist – Song" pattern
