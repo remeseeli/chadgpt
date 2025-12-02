@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from motivation_quotes import get_random_quote
 
 from dotenv import load_dotenv
+from telegram import BotCommand
 from telegram import Update
 from telegram.ext import (
 	Application,
@@ -254,7 +255,21 @@ def build_application(config: BotConfig) -> Application:
 	return application
 
 
-def main() -> None:
+#bot command -- Menu
+
+async def set_bot_commands(application):
+    commands = [
+        BotCommand("motivate", "Motivation"),
+        BotCommand("radiorock", "Radiorock"),
+        BotCommand("logworkout", "Log a workout")
+		BotCommand("viewworkouts", "Show log")
+		BotCommand("Help", "Help")
+    ]
+
+    await application.bot.set_my_commands(commands)
+
+
+async def main() -> None:
 	"""Main entry point for the Telegram bot application.
 	
 	This function orchestrates the bot startup process:
@@ -287,10 +302,14 @@ def main() -> None:
 	# Build the bot application with all registered handlers
 	application = build_application(config)
 
+	#Menu
+	await set_bot_commands(application)
+
 	# Log startup and begin polling for updates from Telegram
 	logger.info("Starting Telegram bot...")
 	application.run_polling()
 
 
 if __name__ == "__main__":
-	main()
+    import asyncio
+    asyncio.run(main())
