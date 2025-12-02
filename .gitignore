@@ -1,3 +1,5 @@
 # Just to not mess it up this time
 .env
 .venv/
+workout_data/
+__pycache__/
