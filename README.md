@@ -13,3 +13,8 @@ TODO:
 
 Potential Ideas:
  - track and show the radio rock songs in the time period you work out
+ - can bot react to messages to avoid chat congestion?
+
+Thoughts and random notes:
+ - Logging system is annoying rn, should be easier.
+ - Make command names funny and responses funny, can be done later.
