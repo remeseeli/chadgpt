@@ -2,6 +2,11 @@
 
 Let's do some fun stuff
 
+### HOW IT WORKS (Notes for final README)
+ - /logworkout command logs your workouts, data is stored in "workout_data" -folder
+ - Intended to have one server that has all the data (JSON-files) (dont go pushing the workout_data folder to main pls ;_;)
+ - For final demo we can let ppl try the bot out themselves
+
 
 TODO:
  - connect the bot with the model
