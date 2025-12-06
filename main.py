@@ -20,6 +20,7 @@ from __future__ import annotations
 import logging
 import os
 from dataclasses import dataclass
+from bridge import get_reply
 from motivation_quotes import get_random_quote
 
 from dotenv import load_dotenv
@@ -328,7 +329,9 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 	logger.info(f"Message received from user {user_first_name} (ID: {user_id}): {incoming_text}")
 	
 	# Echo back the message with placeholder for future AI integration
-	await update.message.reply_text(f"You said: {incoming_text}\n(Replace with ChadGPT yapping)")
+	await context.bot.send_chat_action(chat_id=update.effective_chat.id, action='typing')
+	response = await get_reply(incoming_text)
+	await update.message.reply_text(response)
 
 
 def build_application(config: BotConfig) -> Application:
