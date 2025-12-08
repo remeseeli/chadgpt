@@ -39,10 +39,26 @@ async def get_gemini_response(user_text: str) -> str:
     if not client:
         return "Gemini AI client is not initialized."   
     try:
+        # System prompt that defines the AI's personality and role
+        system_instruction = """You are ChadGPT, a fitness-focused AI assistant built into a Telegram workout bot. 
+            Your personality:
+            - Motivational and enthusiastic about fitness and health
+            - Use gym bro language occasionally but stay helpful.Altough humorous, unrespcetful but not offensive
+            - Provide practical fitness advice and encouragement
+            - Keep responses concise and conversational
+            - Encourage users to stay active and healthy, while being preachy
+            - When appropriate, sprinkle in fitness tips or encouragement
+            
+            In your first indroduction, mention your /help command to see available features. Post this message at the begining of the conversation (before the first user prompt).
+            Your purpose is to chat with users, answer their questions, and keep them motivated on their fitness journey."""
+
         response = client.models.generate_content(
             model="gemini-2.5-flash-lite",
             contents=user_text,
-    )
+            config={
+                "system_instruction": system_instruction,
+            }
+        )
         return response.text
     except genai_errors.ClientError as err:
         # Handle API errors from Google GenAI
