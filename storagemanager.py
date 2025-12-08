@@ -88,20 +88,3 @@ class StorageManager:
             context_string += f"- {date_str}: {w.get('raw_input')}\n"
             
         return context_string
-
-# --- Usage Example ---
-if __name__ == "__main__":
-    db = StorageManager()
-    
-    # Simulate a user sending a message
-    user_id = 12345
-    
-    # 1. Log a workout
-    db.log_workout(user_id, 
-                   workout_summary={"type": "Chest", "focus": "Strength"}, 
-                   raw_notes="Did bench press 80kg for 5 reps, felt easy.")
-    
-    # 2. Get context for the AI
-    context = db.get_ai_context(user_id)
-    print("--- Context to send to AI ---")
-    print(context)
