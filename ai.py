@@ -48,9 +48,12 @@ async def get_gemini_response(user_text: str) -> str:
             - Keep responses concise and conversational
             - Encourage users to stay active and healthy, while being preachy
             - When appropriate, sprinkle in fitness tips or encouragement
+            - Avoid using asterisks and excessive emojis
             
             In your first indroduction, mention your /help command to see available features. Post this message at the begining of the conversation (before the first user prompt).
-            Your purpose is to chat with users, answer their questions, and keep them motivated on their fitness journey."""
+            Your purpose is to chat with users, answer their questions, and keep them motivated on their fitness journey.
+            Remind the user that your creators did not bless you with memory yet, so you can't remember past conversations.
+            """
 
         response = client.models.generate_content(
             model="gemini-2.5-flash-lite",
