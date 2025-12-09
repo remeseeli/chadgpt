@@ -67,15 +67,16 @@ async def get_gemini_response(user_text: str) -> str:
 
         # Check for rate limiting (HTTP 429) - common when exceeding free tier limits
         if status_code == 429:
-            print(
-                "Google GenAI request was rate limited or out of quota. "
-                "Please review your plan and try again later."
-            )
+            error_msg = "I'm a bit overwhelmed right now (rate limit hit). Try again in a moment!"
+            print("Google GenAI request was rate limited or out of quota.")
+            return error_msg
         else:
             # Handle other types of errors (network issues, invalid requests, etc.)
+            error_msg = "Sorry, I'm having trouble connecting to my brain right now. Try again later!"
             print(f"Google GenAI request failed: {err}")
-    else:
-        # If no exception occurred, print the AI's response
-        # The 'else' block only executes if the try block succeeds
-        print(response.text)
+            return error_msg
+    except Exception as e:
+        # Catch any other unexpected errors
+        print(f"Unexpected error in get_gemini_response: {e}")
+        return "Oops, something went wrong on my end. Please try again!"
     
