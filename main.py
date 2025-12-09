@@ -268,7 +268,7 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
 		"Available commands:\n"
 		"/motivate - Get a motivational message\n"
 		"/radiorock - Get currently playing song on Radio Rock\n"
-		"/logworkout - Log your workout session\n"
+		"/logworkout + workout details - Log your workout session\n"
 		"/viewworkouts - View your workout history\n"
 		"/help - Show this help text"
 	)
