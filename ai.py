@@ -35,7 +35,17 @@ if not api_key:
 client = genai.Client(api_key=api_key)
 
 
-async def get_gemini_response(user_text: str) -> str:
+async def get_gemini_response(user_text: str, conversation_history: list[str] = None) -> str:
+    """Get a response from Gemini with conversation history support.
+    
+    Args:
+        user_text (str): The current user message
+        conversation_history (list[str]): List of previous messages as strings,
+            alternating between user and assistant messages
+    
+    Returns:
+        str: The AI's response
+    """
     if not client:
         return "Gemini AI client is not initialized."   
     try:
@@ -43,21 +53,35 @@ async def get_gemini_response(user_text: str) -> str:
         system_instruction = """You are ChadGPT, a fitness-focused AI assistant built into a Telegram workout bot. 
             Your personality:
             - Motivational and enthusiastic about fitness and health
-            - Use gym bro language occasionally but stay helpful.Altough humorous, unrespcetful but not offensive
+            - Use gym bro language occasionally but stay helpful. Although humorous, unrespectful but not offensive
             - Provide practical fitness advice and encouragement
             - Keep responses concise and conversational
             - Encourage users to stay active and healthy, while being preachy
             - When appropriate, sprinkle in fitness tips or encouragement
             - Avoid using asterisks and excessive emojis
             
-            In your first indroduction, mention your /help command to see available features. Post this message at the begining of the conversation (before the first user prompt).
             Your purpose is to chat with users, answer their questions, and keep them motivated on their fitness journey.
-            Remind the user that your creators did not bless you with memory yet, so you can't remember past conversations.
+            You now have memory within each conversation session, so you can remember what users told you earlier in the chat.
             """
 
+        # Build prompt with history context
+        if conversation_history and len(conversation_history) > 0:
+            # Create a context string from history
+            history_context = "Previous conversation:\n"
+            for i, msg in enumerate(conversation_history):
+                if i % 2 == 0:
+                    history_context += f"User: {msg}\n"
+                else:
+                    history_context += f"You: {msg}\n"
+            
+            # Combine history with current message
+            full_prompt = f"{history_context}\nUser: {user_text}\nYou:"
+        else:
+            full_prompt = user_text
+        
         response = client.models.generate_content(
             model="gemini-2.5-flash-lite",
-            contents=user_text,
+            contents=full_prompt,
             config={
                 "system_instruction": system_instruction,
             }
@@ -68,7 +92,7 @@ async def get_gemini_response(user_text: str) -> str:
         # Extract status code from the error object (different versions may use different attributes)
         status_code = getattr(err, "code", None) or getattr(err, "status_code", None)
 
-        # Check for rate limiting (HTTP 429) - common when exceeding free tier limits
+        # Check for rate limiting (HTTP 429) - for identifying tier limits
         if status_code == 429:
             error_msg = "I'm a bit overwhelmed right now (rate limit hit). Try again in a moment!"
             print("Google GenAI request was rate limited or out of quota.")

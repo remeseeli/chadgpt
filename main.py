@@ -239,6 +239,42 @@ async def view_workouts(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
 	
 	await update.message.reply_text(response)
 
+async def clear_chat(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+	"""Handle the /clearchat command to reset conversation history.
+	
+	This async handler clears the conversation history for the user,
+	allowing them to start a fresh conversation with the AI.
+	
+	Args:
+	    update (Update): Incoming update from Telegram containing message data
+	    context (ContextTypes.DEFAULT_TYPE): Bot context for callback functions
+	    
+	Returns:
+	    None: This is an async handler that sends a reply but doesn't return a value
+	"""
+	user_id = update.effective_user.id if update.effective_user else None
+	user_first_name = update.effective_user.first_name if update.effective_user else "Unknown"
+	
+	if not user_id:
+		await update.message.reply_text("Unable to identify user.")
+		return
+	
+	# Log the command
+	logger.info(f"Command /clearchat received from user {user_first_name} (ID: {user_id})")
+	
+	# Clear conversation history for this user
+	conversation_histories = context.bot_data.get("conversation_histories", {})
+	if user_id in conversation_histories:
+		conversation_histories[user_id] = []
+		await update.message.reply_text(
+			f"Chat history cleared, {user_first_name}! Let's start fresh. 💪"
+		)
+	else:
+		await update.message.reply_text(
+			"Your chat history was already empty. Let's start chatting!"
+		)
+
+
 async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 	"""Handle the /help command to display available bot commands.
 	
@@ -270,6 +306,7 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
 		"/radiorock - Get currently playing song on Radio Rock\n"
 		"/logworkout + workout details - Log your workout session\n"
 		"/viewworkouts - View your workout history\n"
+		"/clearchat - Clear your conversation history with ChadGPT\n"
 		"/help - Show this help text"
 	)
 
@@ -328,9 +365,12 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
 	# Log the incoming message
 	logger.info(f"Message received from user {user_first_name} (ID: {user_id}): {incoming_text}")
 	
-	# Echo back the message with placeholder for future AI integration
+	# Get conversation histories from bot_data
+	conversation_histories = context.bot_data.get("conversation_histories", {})
+	
+	# Get AI response with conversation history
 	await context.bot.send_chat_action(chat_id=update.effective_chat.id, action='typing')
-	response = await get_reply(incoming_text)
+	response = await get_reply(incoming_text, user_id, conversation_histories)
 	await update.message.reply_text(response)
 
 
@@ -364,11 +404,15 @@ def build_application(config: BotConfig) -> Application:
 	storage_manager = StorageManager(data_dir="workout_data")
 	application.bot_data["storage_manager"] = storage_manager
 	
+	# Initialize conversation histories dictionary for Gemini memory
+	application.bot_data["conversation_histories"] = {}
+	
 	# Register command handlers for specific bot commands
 	application.add_handler(CommandHandler("motivate", motivate))
 	application.add_handler(CommandHandler("radiorock", radiorock_command))
 	application.add_handler(CommandHandler("logworkout", log_workout))
 	application.add_handler(CommandHandler("viewworkouts", view_workouts))
+	application.add_handler(CommandHandler("clearchat", clear_chat))
 	application.add_handler(CommandHandler("help", help_command))
 	
 	# Register message handler for all text messages that aren't commands
